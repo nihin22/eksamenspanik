@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { initAudio, sfx, line, setMusic, setTension, setListener, toggleMusic } from "./audio.js";
+import { initAudio, sfx, line, hasLine, setMusic, setTension, setListener, toggleMusic } from "./audio.js";
 import { QUESTIONS, NAMES, LEVELS, grade } from "./data.js";
 import { person, pose, setFace } from "./people.js";
 
@@ -357,8 +357,10 @@ function updateHub(dt, now) {
   if (hubTalkT <= 0) {
     Object.values(hubBubbles).forEach((b) => (b.visible = false));
     hubTalker = hubNPCs[Math.floor(Math.random() * 7)];
-    const line = HUB_LINES[Math.floor(Math.random() * HUB_LINES.length)];
-    let b = hubBubbles[line]; if (!b) { b = hubBubbles[line] = label(line, 0.13, "#222", "rgba(255,255,255,.92)"); hubGroup.add(b); }
+    let said = HUB_LINES[Math.floor(Math.random() * HUB_LINES.length)];
+    const voiced = ["hub1", "hub2", "hub3"].filter(hasLine), close = me.scene === "hub" && Math.hypot(hubTalker.m.position.x - me.pos.x, hubTalker.m.position.z - me.pos.z) < 8;
+    if (voiced.length && close && Math.random() < 0.6) { line(voiced[Math.floor(Math.random() * voiced.length)], { pos: [hubTalker.m.position.x, hubTalker.m.position.z], rate: 0.88 + (hubNPCs.indexOf(hubTalker) % 5) * 0.06 }); said = "..."; }
+    let b = hubBubbles[said]; if (!b) { b = hubBubbles[said] = label(said, 0.13, "#222", "rgba(255,255,255,.92)"); hubGroup.add(b); }
     b.position.set(hubTalker.m.position.x, 2.05, hubTalker.m.position.z); b.visible = true; hubTalkT = 3.2;
   }
 }
@@ -412,7 +414,7 @@ function setupExam(level, seed, seats) {
     const mesh = person({ shirt: [0x3a6ea5, 0xa53a3a, 0x3aa56a, 0xa58a3a, 0x6a3aa5, 0xdddddd, 0x2b2b2b, 0xe58fb0][Math.floor(r() * 8)], pants: [0x2d3440, 0x3b4f6b, 0x4a3b2b][Math.floor(r() * 3)], skin: SKIN[Math.floor(r() * SKIN.length)], hair: HAIR[Math.floor(r() * HAIR.length)], hairStyle: STYLES[Math.floor(r() * STYLES.length)], glasses: kind === "nerd", expr: base });
     mesh.position.copy(s.sit); pose(mesh, "sit"); npcGroup.add(mesh);
     const bubble = label("LÆRER! Hun/han kigger!", 0.24, "#fff", "rgba(192,57,43,.9)"); bubble.position.set(s.sit.x, 2.05, s.sit.z); bubble.visible = false; npcGroup.add(bubble);
-    G.npcs.push({ i, seat: s, name: names[G.npcs.length % names.length], kind, base, answers, mesh, bubble, annoy: 0, yellT: 0, t: r() * 10, sobT: 0, cried: false });
+    G.npcs.push({ i, seat: s, name: names[G.npcs.length % names.length], kind, base, answers, mesh, bubble, annoy: 0, yellT: 0, t: r() * 10, sobT: 0, cried: false, warned: false, rate: 0.86 + (i % 6) * 0.06 });
   });
   itemGroup.clear(); G.items = [];
   const spots = shuffle(BOOK_SPOTS, r);
@@ -557,7 +559,7 @@ function applyEvent(ev) {
   else if (ev.e === "pick" && ev.denied && ev.by === me.id) toast("En anden nåede at tage den først.");
   else if (ev.e === "throw" && it) { it.holder = null; it.thrower = ev.by; it.throwerName = ev.byName; it.hit = false; it.pos.set(...ev.p); it.vel.set(...ev.v); it.rest = false; it.age = 0; it.mesh.visible = true; it.mesh.position.copy(it.pos); if (ev.by === me.id) setHeld(null); sfx.whoosh([ev.p[0], ev.p[2]]); }
   else if (ev.e === "place" && it) { it.holder = null; it.pos.set(...ev.p); it.vel.set(0, 0, 0); it.rest = true; it.mesh.visible = true; it.mesh.position.copy(it.pos); it.mesh.rotation.set(0, ev.ry || 0, 0); if (ev.by === me.id) setHeld(null); sfx.thud([ev.p[0], ev.p[2]], it.type === "book"); }
-  else if (ev.e === "yell") { const n = G.npcs.find((x) => x.i === ev.npc); if (n) { n.bubble.visible = true; n.yellT = 3; sfx.yellBeep([n.seat.sit.x, n.seat.sit.z]); } if (ev.from === me.id) { toast(`${n ? n.name : "En elev"} råber på læreren!`, true); line("yell", { pos: n ? [n.seat.sit.x, n.seat.sit.z] : undefined }); } }
+  else if (ev.e === "yell") { const n = G.npcs.find((x) => x.i === ev.npc); if (n) { n.bubble.visible = true; n.yellT = 3; sfx.yellBeep([n.seat.sit.x, n.seat.sit.z]); } if (ev.from === me.id) { toast(`${n ? n.name : "En elev"} råber på læreren!`, true); line("yell", { pos: n ? [n.seat.sit.x, n.seat.sit.z] : undefined, rate: n ? n.rate : 1 }); } }
   else if (ev.e === "bribe") { const g = G.guards[ev.g]; if (g) sfx.jingle([g.x, g.z]); if (ev.from !== me.id) toast(`${ev.byName || "Nogen"} gav Hr. Krage en guffer. Han smiler...`); }
   else if (ev.e === "ko" && !ev.denied) { const g = G.guards[ev.g]; if (g) { sfx.bonk([g.x, g.z]); line("ko", { pos: [g.x, g.z] }); } if (ev.from === me.id) toast("PLADASK! Hr. Krage er slået ud i 10 sekunder. Skynd dig!"); else toast(`${ev.byName || "Nogen"} slog Hr. Krage ud med en bog!`); }
   else if (ev.e === "hit") { if (ev.target === me.id) { sfx.thud(null, ev.kind === "book"); if (ev.kind === "book") toast(`AV! ${ev.byName} ramte dig med en bog.`, true); else { $("read-title").textContent = `${ev.byName} ramte dig med en seddel`; $("read-text").textContent = ev.text || "(tom seddel)"; openModal("m-read"); } } }
@@ -729,7 +731,7 @@ function stepItems(dt) {
       if (b.thrower !== me.id && me.scene === "exam") { const ep = eyePos(); if (Math.hypot(ep.x - b.pos.x, ep.z - b.pos.z) < 0.42 && b.pos.y > 0.6 && b.pos.y < ep.y + 0.3) { b.hit = true; b.vel.multiplyScalar(-0.2); send({ t: "ev", e: "hit", kind: b.type, target: me.id, byName: b.throwerName, text: b.text }); } }
       if (b.thrower === me.id) {
         G.guards.forEach((g, k) => { if (b.hit || g.ko > 0) return; const hy = 1.92; if (Math.hypot(g.x - b.pos.x, g.z - b.pos.z) < 0.34 && Math.abs(b.pos.y - hy) < 0.32) { b.hit = true; b.vel.multiplyScalar(-0.25); if (b.type === "book") send({ t: "ev", e: "ko", g: k, byName: me.name, x: me.pos.x, z: me.pos.z }); else { send({ t: "ev", e: "seen", x: me.pos.x, z: me.pos.z }); me.sus = Math.min(1, me.sus + 0.35); toast("Du ramte Hr. Krage med en seddel. Han er IKKE glad.", true); } } });
-        if (!b.hit) for (const n of G.npcs) { if (Math.hypot(n.seat.sit.x - b.pos.x, n.seat.sit.z - b.pos.z) < 0.35 && b.pos.y > 0.7 && b.pos.y < 1.5) { b.hit = true; b.vel.multiplyScalar(-0.2); n.annoy = Math.min(1.2, n.annoy + (b.type === "book" ? 0.9 : 0.5)); toast(`Du ramte ${n.name}. ${n.name} kigger sur på dig.`); if (n.annoy >= 1) npcYell(n); break; } }
+        if (!b.hit) for (const n of G.npcs) { if (Math.hypot(n.seat.sit.x - b.pos.x, n.seat.sit.z - b.pos.z) < 0.35 && b.pos.y > 0.7 && b.pos.y < 1.5) { b.hit = true; b.vel.multiplyScalar(-0.2); n.annoy = Math.min(1.2, n.annoy + (b.type === "book" ? 0.9 : 0.5)); toast(`Du ramte ${n.name}. ${n.name} kigger sur på dig.`); line("hit", { pos: [n.seat.sit.x, n.seat.sit.z], rate: n.rate }); if (n.annoy >= 1) npcYell(n); break; } }
       }
     }
     b.mesh.position.copy(b.pos);
@@ -792,6 +794,8 @@ function updatePeek(dt) {
     const n = pt.npc, L = LEVELS[G.level - 1];
     n.annoy += dt * 0.09 * L.annoy * (keys["shift"] ? 0.7 : 1);
     $("peek-annoy").style.width = Math.min(100, n.annoy * 100) + "%";
+    if (n.annoy > 0.6 && !n.warned) { n.warned = true; line("peekwarn", { pos: [n.seat.sit.x, n.seat.sit.z], rate: n.rate }); }
+    if (n.annoy < 0.3) n.warned = false;
     if (n.annoy >= 1) npcYell(n);
   } else $("peek-annoy").style.width = "0%";
 }
@@ -931,7 +935,7 @@ function updateNPCs(dt, now) {
       u.armL.sh.rotation.set(1.45, 0, 0.4); u.armL.elbow.rotation.set(1.95, 0, 0); u.armR.sh.rotation.set(1.45, 0, -0.4); u.armR.elbow.rotation.set(1.95, 0, 0);
       u.torso.rotation.x = -0.28; u.torso.rotation.z = Math.sin(now / 70) * 0.025; h.rotation.set(0.4, 0, 0);
       n.sobT -= dt; if (n.sobT <= 0) { sfx.sob([n.seat.sit.x, n.seat.sit.z]); n.sobT = 2.3 + Math.random(); }
-      if (!n.cried) { n.cried = true; toast(`${n.name} græder stille. ${n.name} har heller ikke læst.`); }
+      if (!n.cried) { n.cried = true; toast(`${n.name} græder stille. ${n.name} har heller ikke læst.`); line("cry", { pos: [n.seat.sit.x, n.seat.sit.z], rate: n.rate }); n.sobT = 3; }
     } else { n.sobT = 0.4; h.rotation.y = Math.sin(now / 1300 + n.i) * (n.kind === "clown" ? 0.4 : 0.12); h.rotation.x = n.kind === "nerd" ? 0.25 : 0.12; }
   });
   ambientT -= dt;

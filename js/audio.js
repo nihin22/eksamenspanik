@@ -94,14 +94,16 @@ fetch("./assets/voices/voices.json", { cache: "no-cache" }).then((r) => (r.ok ? 
   for (const [id, v] of Object.entries(m.lines || {})) fetch(`./assets/voices/${id}.wav?v=${v.v || v}`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) { voiceRaw[id] = b; decodeVoices(); } }).catch(() => {});
 }).catch(() => {});
 function decodeVoices() { if (!ctx) return; for (const id of Object.keys(voiceRaw)) { const b = voiceRaw[id]; delete voiceRaw[id]; ctx.decodeAudioData(b).then((x) => { voiceBuf[id] = x; }).catch(() => {}); } }
-// play line `id` from VOICE_LINES; pos [x, z] places it in the room, text replaces the spoken fallback
-export function line(id, { pos, text } = {}) {
+export const hasLine = (id) => !!voiceBuf[id];
+// play line `id` from VOICE_LINES; pos [x, z] places it in the room, rate makes it a bit higher/faster or deeper/slower,
+// text replaces the spoken fallback
+export function line(id, { pos, text, rate = 1 } = {}) {
   const b = voiceBuf[id];
   if (b) {
     if (!ok()) return;
     try { voiceNow?.stop(); } catch (e) {}
     if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-    const s = ctx.createBufferSource(); s.buffer = b; s.connect(out(pos, 1.5, 30)); s.start(); voiceNow = s;
+    const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; s.connect(out(pos, 1.5, 30)); s.start(); voiceNow = s;
     return;
   }
   const L = VOICE_LINES.find((x) => x.id === id);

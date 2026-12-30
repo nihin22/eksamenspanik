@@ -77,15 +77,22 @@ input,textarea{font:16px var(--ui);padding:9px 11px;border:1px solid var(--line)
 #loading:empty{display:none}
 
 /* voice studio (studio.html) */
-body.studio{overflow:auto;height:auto;min-height:100%;background:repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 1px,transparent 1px 28px),#e9e3d2}
+html.studio,html.studio body{overflow:auto;height:auto}
+body.studio{min-height:100%;background:repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 1px,transparent 1px 28px),#e9e3d2}
 .studio-wrap{width:min(760px,100%);margin:0 auto;padding:24px 16px 40px}
 .studio-head h1{font:700 40px/1 var(--hand);margin:0 0 6px;color:var(--accent)}
 .studio-steps{padding-left:20px;margin:8px 0 12px}
 .studio-steps li{margin:3px 0}
-.studio-folder{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
-.studio-folder span{flex:1;min-width:200px}
+.studio-box{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:8px 0}
+.studio-box ol{padding-left:20px;margin:6px 0 10px}
+.studio-box.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.studio-box.row span{flex:1;min-width:200px}
+.vgroup{font:700 26px var(--hand);color:var(--accent);margin:26px 0 0}
+.studio-wrap{padding-bottom:90px!important}
+.send-bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px;background:var(--paper);border-top:2px solid var(--accent);box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.send-bar span{font-weight:600}
 .vline{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:16px 18px;margin:14px 0;box-shadow:0 6px 18px rgba(0,0,0,.08)}
-.vline h2{font-size:17px;margin:0}
+.vline h3{font-size:17px;margin:0}
 .vline .when{color:var(--muted);font-size:13px;margin:2px 0 8px}
 .vline .say{font:18px var(--hand);margin:0 0 10px}
 .vline .badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:#e3ddcc;color:var(--muted);margin-left:8px;vertical-align:2px}
