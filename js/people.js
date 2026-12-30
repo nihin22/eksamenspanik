@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // ---------------------------------------------------------------- faces drawn on a canvas, one texture per expression
 const faceCache = {};
@@ -30,6 +31,15 @@ export function faceTex(expr) {
       g.fillStyle = "#fffbe8"; g.beginPath(); g.moveTo(104, 184); g.quadraticCurveTo(128, 196, 156, 180); g.lineTo(156, 183); g.quadraticCurveTo(128, 199, 104, 187); g.fill();
       break; }
     case "teacherAngry": [96, 160].forEach((x) => { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(x, 122, 16, 10, 0, 0, 7); g.fill(); g.strokeStyle = "#900"; g.lineWidth = 3; g.stroke(); g.fillStyle = ink; g.beginPath(); g.arc(x, 122, 4, 0, 7); g.fill(); }); brow(96, 100, 0.55, 36, 10); brow(160, 100, -0.55, 36, 10); g.fillStyle = "#3a2618"; g.beginPath(); g.moveTo(92, 158); g.quadraticCurveTo(128, 144, 164, 158); g.quadraticCurveTo(128, 166, 92, 158); g.fill(); g.fillStyle = ink; g.fillRect(104, 174, 48, 12); g.fillStyle = "#fff"; for (let i = 0; i < 5; i++) g.fillRect(106 + i * 9, 175, 6, 5); break;
+    case "cry": g.strokeStyle = ink; g.lineWidth = 6; g.lineCap = "round"; [96, 160].forEach((x) => { g.beginPath(); g.moveTo(x - 15, 118); g.quadraticCurveTo(x, 128, x + 15, 118); g.stroke(); }); brow(96, 96, -0.4); brow(160, 96, 0.4); g.fillStyle = ink; g.beginPath(); g.ellipse(128, 178, 18, 11, 0, Math.PI, 0); g.fill(); g.fillStyle = "rgba(110,180,255,.95)"; [88, 104, 152, 168].forEach((x, i) => g.fillRect(x - 3, 126, 6, 40 + (i % 2) * 22)); [92, 164].forEach((x) => { g.beginPath(); g.arc(x, 196, 6, 0, 7); g.fill(); }); blush(); break;
+    case "teacherHappy": {
+      g.fillStyle = "rgba(90,70,90,.35)"; g.beginPath(); g.ellipse(94, 136, 24, 10, 0, 0, 7); g.ellipse(162, 136, 24, 10, 0, 0, 7); g.fill();
+      g.strokeStyle = ink; g.lineWidth = 6; g.lineCap = "round"; [94, 162].forEach((x) => { g.beginPath(); g.moveTo(x - 16, 126); g.quadraticCurveTo(x, 108, x + 16, 126); g.stroke(); });
+      brow(94, 94, 0.15, 40, 11); brow(162, 94, -0.15, 40, 11);
+      g.fillStyle = "#4a3426"; g.beginPath(); g.moveTo(84, 160); g.quadraticCurveTo(128, 138, 172, 160); g.quadraticCurveTo(128, 156, 84, 160); g.fill();
+      g.fillStyle = ink; g.beginPath(); g.moveTo(84, 170); g.quadraticCurveTo(128, 214, 172, 170); g.closePath(); g.fill();
+      g.fillStyle = "#fffbe8"; for (let i = 0; i < 7; i++) g.fillRect(92 + i * 11, 171, 8, 9);
+      blush(); break; }
     case "ko": g.strokeStyle = ink; g.lineWidth = 7; g.lineCap = "round"; [96, 160].forEach((x) => { g.beginPath(); g.moveTo(x - 12, 110); g.lineTo(x + 12, 134); g.moveTo(x + 12, 110); g.lineTo(x - 12, 134); g.stroke(); }); g.lineWidth = 5; g.beginPath(); for (let i = 0; i <= 8; i++) g.lineTo(96 + i * 8, 176 + Math.sin(i * 1.6) * 6); g.stroke(); break;
     default: eye(96, 120, 15, 13); eye(160, 120, 15, 13); brow(96, 96, 0); brow(160, 96, 0); mouth(168, 34, 8);
   }
@@ -40,6 +50,15 @@ export function faceTex(expr) {
 function tweedTex() { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.fillStyle = "#4f5238"; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 1400; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(40,25,15,.35)" : "rgba(170,140,100,.25)"; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 1); } g.strokeStyle = "rgba(120,30,30,.35)"; for (let x = 0; x < 128; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); g.beginPath(); g.moveTo(0, x); g.lineTo(128, x); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; }
 let TWEED = null;
 
+// merge every mesh under a group into one mesh per material (fewer draw calls), skipping the given meshes
+function mergeUnder(group, skip = []) {
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert(), byMat = new Map(), dead = [];
+  group.traverse((m) => { if (!m.isMesh || skip.includes(m)) return; const geo = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); if (!byMat.has(m.material)) byMat.set(m.material, []); byMat.get(m.material).push(geo); dead.push(m); });
+  dead.forEach((m) => m.parent.remove(m));
+  byMat.forEach((geos, material) => { const mesh = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], material); mesh.castShadow = true; group.add(mesh); });
+}
+const LENS = new THREE.MeshStandardMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.22, roughness: 0.05 });
 const mat = (color, rough = 0.75) => new THREE.MeshStandardMaterial({ color, roughness: rough });
 function limb(len, rad, material) { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len, 4, 8), material); m.position.y = -len / 2 - rad * 0.5; m.castShadow = true; g.add(m); return g; }
 
@@ -89,10 +108,11 @@ export function person(o = {}) {
   if (o.glasses || o.teacher) {
     const gm = new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.3 });
     const w = o.teacher ? 0.078 : 0.055, h = o.teacher ? 0.056 : 0.045, t = o.teacher ? 0.018 : 0.009;
-    [-1, 1].forEach((s) => { const fr = new THREE.Group(); [[0, h / 2, w, t], [0, -h / 2, w, t]].forEach(([x, y, ww, hh]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, t), gm); b.position.set(x, y, 0); fr.add(b); }); [[-w / 2, 0], [w / 2, 0]].forEach(([x]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(t, h, t), gm); b.position.set(x, 0, 0); fr.add(b); }); const lens = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0xcfe6ff, transparent: true, opacity: o.teacher ? 0.12 : 0.25, roughness: 0.05 })); lens.rotation.y = Math.PI; fr.add(lens); fr.position.set(s * 0.058, 0.02, -0.17); head.add(fr); });
+    [-1, 1].forEach((s) => { const fr = new THREE.Group(); [[0, h / 2, w, t], [0, -h / 2, w, t]].forEach(([x, y, ww, hh]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, t), gm); b.position.set(x, y, 0); fr.add(b); }); [[-w / 2, 0], [w / 2, 0]].forEach(([x]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(t, h, t), gm); b.position.set(x, 0, 0); fr.add(b); }); const lens = new THREE.Mesh(new THREE.PlaneGeometry(w, h), LENS); lens.rotation.y = Math.PI; fr.add(lens); fr.position.set(s * 0.058, 0.02, -0.17); head.add(fr); });
     const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, t, t), gm); bridge.position.set(0, 0.03, -0.172); head.add(bridge);
   }
   if (o.teacher) { head.position.z = -0.05; head.rotation.x = 0.12; }
+  mergeUnder(head, [face]);
   root.userData = { hip, torso, head, face, legL, legR, armL, armR, tall, expr: o.expr || "neutral", walkT: Math.random() * 6, teacher: !!o.teacher };
   pose(root, "stand");
   return root;
@@ -100,33 +120,52 @@ export function person(o = {}) {
 
 export function setFace(p, expr) { const u = p.userData; if (u.expr === expr) return; u.expr = expr; u.face.material.map = faceTex(expr); u.face.material.needsUpdate = true; }
 
-// pose: "stand", "sit" (writing at a desk), "walk" (animated with t), "ko"
+// pose: "stand", "sit" (writing at a desk), "walk" (animated with t), "crouch", "ko".
+// The body faces -z, so a positive x rotation swings a hanging arm or leg forward.
 export function pose(p, kind, t = 0) {
-  const u = p.userData, T = u.tall;
+  const u = p.userData, T = u.tall, shinL = u.legL.userData.shin, shinR = u.legR.userData.shin;
   u.hip.rotation.set(0, 0, 0); u.torso.rotation.set(0, 0, 0);
+  u.legL.rotation.set(0, 0, 0); u.legR.rotation.set(0, 0, 0); shinL.rotation.set(0, 0, 0); shinR.rotation.set(0, 0, 0);
   if (kind === "sit") {
-    u.hip.position.y = 0.47 * T + 0.0;
-    u.legL.rotation.x = u.legR.rotation.x = -Math.PI / 2; u.legL.userData.shin.rotation.x = u.legR.userData.shin.rotation.x = Math.PI / 2;
-    u.torso.rotation.x = 0.12;
+    u.hip.position.y = 0.47 * T;
+    u.legL.rotation.x = u.legR.rotation.x = Math.PI / 2; shinL.rotation.x = shinR.rotation.x = -Math.PI / 2;
+    u.legL.rotation.z = -0.06; u.legR.rotation.z = 0.06;
+    u.torso.rotation.x = -0.12;
     const w = Math.sin(t * 6) * 0.08;
-    u.armR.sh.rotation.set(-1.05 + w, 0, 0.1); u.armR.elbow.rotation.set(-0.9, 0, 0);
-    u.armL.sh.rotation.set(-0.95, 0, -0.15); u.armL.elbow.rotation.set(-1.0, 0, 0.3);
+    u.armR.sh.rotation.set(0.95 + w, 0, 0.12); u.armR.elbow.rotation.set(0.75, 0, 0);
+    u.armL.sh.rotation.set(0.9, 0, -0.18); u.armL.elbow.rotation.set(0.8, 0, 0);
+    return;
+  }
+  if (kind === "crouch") {
+    u.hip.position.y = 0.52 * T;
+    u.legL.rotation.x = u.legR.rotation.x = 1.25; shinL.rotation.x = shinR.rotation.x = -1.95;
+    u.legL.rotation.z = -0.12; u.legR.rotation.z = 0.12;
+    u.torso.rotation.x = -0.45;
+    const s = Math.sin(t * 5) * 0.15;
+    u.armL.sh.rotation.set(0.7 + s, 0, -0.15); u.armR.sh.rotation.set(0.7 - s, 0, 0.15);
+    u.armL.elbow.rotation.set(0.6, 0, 0); u.armR.elbow.rotation.set(0.6, 0, 0);
+    return;
+  }
+  if (kind === "ko") {
+    u.hip.position.y = 0.17 * T;
+    u.legL.rotation.set(1.45, 0, -0.25); u.legR.rotation.set(1.45, 0, 0.3); shinL.rotation.x = shinR.rotation.x = -0.15;
+    u.torso.rotation.set(0.75, 0, 0.3);
+    u.armL.sh.rotation.set(0.2, 0, -1.1); u.armR.sh.rotation.set(0.2, 0, 1.1);
+    u.armL.elbow.rotation.set(0.3, 0, 0); u.armR.elbow.rotation.set(0.3, 0, 0);
     return;
   }
   u.hip.position.y = 0.92 * T;
-  u.legL.userData.shin.rotation.x = u.legR.userData.shin.rotation.x = 0;
   if (kind === "walk") {
     const s = Math.sin(t * 7);
     u.legL.rotation.x = s * 0.5; u.legR.rotation.x = -s * 0.5;
-    u.legL.userData.shin.rotation.x = Math.max(0, -s) * 0.6; u.legR.userData.shin.rotation.x = Math.max(0, s) * 0.6;
+    shinL.rotation.x = -Math.max(0, -s) * 0.7; shinR.rotation.x = -Math.max(0, s) * 0.7;
     u.armL.sh.rotation.set(-s * 0.4, 0, -0.08); u.armR.sh.rotation.set(s * 0.4, 0, 0.08);
-    u.armL.elbow.rotation.set(-0.25, 0, 0); u.armR.elbow.rotation.set(-0.25, 0, 0);
+    u.armL.elbow.rotation.set(0.25, 0, 0); u.armR.elbow.rotation.set(0.25, 0, 0);
     u.hip.position.y += Math.abs(Math.cos(t * 7)) * 0.025;
   } else {
-    u.legL.rotation.x = u.legR.rotation.x = 0;
     u.armL.sh.rotation.set(0.05, 0, -0.08); u.armR.sh.rotation.set(0.05, 0, 0.08);
-    u.armL.elbow.rotation.set(-0.15, 0, 0); u.armR.elbow.rotation.set(-0.15, 0, 0);
+    u.armL.elbow.rotation.set(0.15, 0, 0); u.armR.elbow.rotation.set(0.15, 0, 0);
   }
-  if (u.teacher) { u.armL.sh.rotation.set(-0.9, 0.3, -0.15); u.armL.elbow.rotation.set(-1.2, 0, 0); }
-  if (kind === "ko") { u.torso.rotation.set(-0.5, 0, 0.35); u.hip.position.y = 0.55 * T; u.legL.rotation.x = u.legR.rotation.x = -1.2; u.legL.userData.shin.rotation.x = u.legR.userData.shin.rotation.x = 1.1; u.armL.sh.rotation.set(0.3, 0, -1.0); u.armR.sh.rotation.set(0.3, 0, 1.0); }
+  // the teacher carries his clipboard in front of his chest
+  if (u.teacher) { u.armL.sh.rotation.set(0.75, 0, 0.25); u.armL.elbow.rotation.set(1.35, 0, 0); }
 }

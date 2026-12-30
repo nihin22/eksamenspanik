@@ -11,6 +11,8 @@ A 3D browser game for 1-8 friends: you go to an exam you have not studied for. E
 | WASD / arrows | Walk |
 | Mouse | Look (click the game first) |
 | Shift | Sneak: slower and quieter |
+| C | Crouch. Crouching behind a desk hides you from the invigilator |
+| M | Music on/off |
 | E | Use things. Hold E next to another student to read their answers |
 | T | Write a note (it ends up crumpled in your hand) |
 | Left-click | Throw what you are holding |
@@ -23,7 +25,9 @@ A 3D browser game for 1-8 friends: you go to an exam you have not studied for. E
 3. The host walks to the door *Eksamenslokale 2.14* at the end of the hallway to start.
 4. In the exam: sit at your desk to answer. Stand up to cheat. If the invigilator sees you standing, the suspicion meter fills; when it is full you get a warning. Too many warnings and you are expelled.
 5. Students who are peeked at for too long call the teacher. Their faces show their mood: smug nerds, stressed and later panicking students, bored class clowns, and angry faces when you annoy them.
-6. Books and notes stay in the room. Pick a book up to read its note (on later levels some notes lie), put it on your desk, or throw it at Hr. Krage's head to knock him out for 10 seconds. Notes can be picked up, unfolded, read and thrown again.
+6. Stressed students start crying when you hover next to them.
+7. Get a sweet ("guffer") from the vending machine in the hallway, or find one in the exam hall. Now and then Hr. Krage sits down at his desk to read the newspaper. Sneak up from the side and give him the sweet: he whispers some answers (two the first time, then one, at most three sweets per exam) and is too happy to notice anything for a few seconds.
+8. Books and notes stay in the room. Pick a book up to read its note (on later levels some notes lie), put it on your desk, or throw it at Hr. Krage's head to knock him out for 10 seconds. Notes can be picked up, unfolded, read and thrown again.
 
 ### The 10 levels
 1. Første forsøg: one slow invigilator
@@ -44,11 +48,13 @@ Passing a level (grade 02 or better on the Danish 7-point scale) unlocks the nex
 - Plain HTML, CSS and JavaScript modules, no build step.
 - 3D: [three.js](https://threejs.org) 0.160 from unpkg. All textures are drawn in code.
 - Multiplayer: peer-to-peer with [PeerJS](https://peerjs.com) 1.5 (WebRTC). The host's browser runs the invigilators and relays positions; PeerJS's free public server is only used to connect the players.
+- Sound: all music and sound effects are synthesised with the Web Audio API (no sound files). Voice lines use the browser's built-in speech, in Danish when a Danish voice is installed.
+- Graphics setting in the menu (Low, Normal, High). Normal draws shadows once per room instead of every frame; the game also lowers its own resolution if the computer cannot keep up. Repeated furniture is drawn with instancing and static objects are merged, so each frame needs far fewer draw calls.
 - Nothing is stored on a server. Your name and which levels you have unlocked are saved in your own browser.
 
 ## Credits
 
-Furniture, books, plants and the clipboard are CC0 models from [Poly Haven](https://polyhaven.com) (small_wooden_table_01, painted_wooden_chair_01, wooden_bookshelf_worn, book_encyclopedia_set_01, drawer_cabinet, potted_plant_02, clipboard), stored in `assets/`. The people, faces and all other textures are made in code.
+Furniture, plants and the clipboard are CC0 models from [Poly Haven](https://polyhaven.com) (small_wooden_table_01, painted_wooden_chair_01, wooden_bookshelf_worn, drawer_cabinet, potted_plant_02, clipboard), stored in `assets/`. (`book_encyclopedia_set_01` is also in the folder but no longer used: it was too heavy, so the shelf books are now simple boxes.) The people, faces, sounds and all other textures are made in code.
 
 ## Deploy on Vercel
 

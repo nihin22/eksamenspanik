@@ -30,16 +30,25 @@
       <input id="code" maxlength="5" placeholder="Kode, fx K7M2Q" autocomplete="off" style="text-transform:uppercase">
       <button id="b-join">Join</button>
     </div>
+    <label for="quality">Grafik</label>
+    <select id="quality">
+      <option value="low">Lav (hurtigst, til ældre computere)</option>
+      <option value="normal">Normal</option>
+      <option value="high">Høj (pænest, kræver en god computer)</option>
+    </select>
     <p id="menu-msg" class="msg"></p>
     <details class="howto">
       <summary>Sådan spiller du</summary>
       <ul>
-        <li><b>WASD</b> gå, <b>mus</b> kig, <b>Shift</b> snig (langsomt og stille).</li>
+        <li><b>WASD</b> gå, <b>mus</b> kig, <b>Shift</b> snig (langsomt og stille), <b>C</b> gå på hug.</li>
+        <li>På hug bag et bord kan vagten ikke se dig.</li>
         <li><b>E</b> brug ting. Hold <b>E</b> ved en anden elev for at kigge på deres svar.</li>
         <li><b>T</b> skriv en seddel. <b>Venstreklik</b> kaster det, du holder. <b>F</b> fold sedlen ud. <b>G</b> læg ting ned.</li>
         <li>Saml bøger op med <b>E</b>, læg dem på dit bord, eller kast dem i hovedet på læreren. Rammer du, er han slået ud i 10 sekunder.</li>
         <li>Ved din plads: <b>E</b> sæt dig og åbn opgaven, <b>Mellemrum</b> rejs dig.</li>
         <li>Bliv ikke set af vagten, når du står op. Mistanke-måleren fyldes, og så får du en advarsel.</li>
+        <li>Tag en guffer i slikautomaten. Når Hr. Krage sidder ved katederet, kan du give ham den fra siden (<b>E</b>). Så hvisker han nogle svar.</li>
+        <li><b>M</b> slår musikken til og fra. Kører spillet langsomt, så vælg Grafik: Lav.</li>
       </ul>
     </details>
   </div>
@@ -52,6 +61,7 @@
     <span id="hud-time"></span>
     <span id="hud-strikes"></span>
     <span id="hud-sheets"></span>
+    <span id="hud-stance"></span>
   </div>
   <div id="hud-lobby"></div>
   <div id="sus"><div id="sus-fill"></div><span>Mistanke</span></div>
