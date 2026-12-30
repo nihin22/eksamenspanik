@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stemmestudio</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%2224%22 y=%226%22 width=%2216%22 height=%2232%22 rx=%228%22 fill=%22%23c0392b%22/%3E%3Cpath d=%22M16 30a16 16 0 0 0 32 0M32 46v12%22 stroke=%22%231f2421%22 stroke-width=%224%22 fill=%22none%22/%3E%3C/svg%3E">
+</head>
+<body class="studio">
+<main class="studio-wrap">
+  <header class="studio-head">
+    <h1>Stemmestudio</h1>
+    <p class="tag">Indtal replikkerne til Eksamenspanik. Gør stemmen dybere eller lysere, så den ikke lyder som dig.</p>
+    <ol class="studio-steps">
+      <li>Tryk <b>Optag</b>, sig replikken, og tryk <b>Stop</b>. Du behøver ikke sige det, der står. Det er bare et forslag.</li>
+      <li>Skru på <b>Stemme</b> og <b>Effekt</b>, og tryk <b>Afspil</b> for at høre, hvordan det lyder.</li>
+      <li>Tryk <b>Gem i spillet</b>. Første gang skal du vælge spillets mappe <b>eksamenspanik</b> på din computer. Optagelsen gemmes med effekten på, så din rigtige stemme bliver aldrig gemt.</li>
+      <li>De gemte replikker er en del af spillets kode. Når ændringen er lagt op på GitHub, hører alle dem, næste gang spillet åbnes.</li>
+    </ol>
+    <div class="studio-folder"><span id="folder">Gem-mappe: ikke valgt</span><button id="b-folder">Vælg mappe</button></div>
+    <p id="studio-msg" class="msg"></p>
+  </header>
+  <div id="lines"></div>
+  <p><a href="./">Tilbage til spillet</a></p>
+</main>
+<script type="module" src="./js/studio.js"></script>
+</body>
+</html>

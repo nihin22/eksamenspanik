@@ -48,7 +48,7 @@ Passing a level (grade 02 or better on the Danish 7-point scale) unlocks the nex
 - Plain HTML, CSS and JavaScript modules, no build step.
 - 3D: [three.js](https://threejs.org) 0.160 from unpkg. All textures are drawn in code.
 - Multiplayer: peer-to-peer with [PeerJS](https://peerjs.com) 1.5 (WebRTC). The host's browser runs the invigilators and relays positions; PeerJS's free public server is only used to connect the players.
-- Sound: all music and sound effects are synthesised with the Web Audio API (no sound files). Voice lines use the browser's built-in speech, in Danish when a Danish voice is installed.
+- Sound: all music and sound effects are synthesised with the Web Audio API. Voice lines can be recorded in the voice studio (`studio.html`, linked from the menu): record a line, make the voice deeper or higher and add an effect (hall, walkie-talkie, robot, echo, ghost), listen, and save it straight into `assets/voices/` (Chrome or Edge; other browsers download the files instead). Only the disguised version is saved, as a WAV file listed in `assets/voices/voices.json`. Lines without a recording use the browser's built-in speech.
 - Graphics setting in the menu (Low, Normal, High). Normal draws shadows once per room instead of every frame; the game also lowers its own resolution if the computer cannot keep up. Repeated furniture is drawn with instancing and static objects are merged, so each frame needs far fewer draw calls.
 - Nothing is stored on a server. Your name and which levels you have unlocked are saved in your own browser.
 

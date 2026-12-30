@@ -1,4 +1,5 @@
-// All sound is synthesised with the Web Audio API: no sound files to download.
+// All sound is synthesised with the Web Audio API. The only sound files are the voice lines recorded in the voice studio.
+import { VOICE_LINES } from "./voices.js";
 let ctx = null, master, musicBus, sfxBus, noiseBuf = null;
 let musicOn = true, soundOn = true;
 const listener = { x: 0, z: 0, yaw: 0 };
@@ -15,6 +16,7 @@ export function initAudio() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   setInterval(scheduleMusic, 60);
+  decodeVoices();
 }
 export function toggleMusic() { musicOn = !musicOn; try { localStorage.setItem("eksamenspanik.music", musicOn ? "on" : "off"); } catch (e) {} if (musicBus) musicBus.gain.setTargetAtTime(musicOn ? 0.3 : 0, ctx.currentTime, 0.2); return musicOn; }
 export function setListener(x, z, yaw) { listener.x = x; listener.z = z; listener.yaw = yaw; }
@@ -83,6 +85,27 @@ if (typeof speechSynthesis !== "undefined") { pickVoice(); speechSynthesis.onvoi
 export function say(text, { pitch = 1, rate = 1, vol = 0.9 } = {}) {
   if (!soundOn || typeof speechSynthesis === "undefined") return;
   try { const u = new SpeechSynthesisUtterance(text); u.lang = "da-DK"; if (daVoice) u.voice = daVoice; u.pitch = pitch; u.rate = rate; u.volume = vol; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+
+// recorded voice lines (assets/voices) replace the browser's speech when they exist
+const voiceRaw = {}, voiceBuf = {};
+let voiceNow = null;
+fetch("./assets/voices/voices.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).then((m) => {
+  for (const [id, v] of Object.entries(m.lines || {})) fetch(`./assets/voices/${id}.wav?v=${v.v || v}`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) { voiceRaw[id] = b; decodeVoices(); } }).catch(() => {});
+}).catch(() => {});
+function decodeVoices() { if (!ctx) return; for (const id of Object.keys(voiceRaw)) { const b = voiceRaw[id]; delete voiceRaw[id]; ctx.decodeAudioData(b).then((x) => { voiceBuf[id] = x; }).catch(() => {}); } }
+// play line `id` from VOICE_LINES; pos [x, z] places it in the room, text replaces the spoken fallback
+export function line(id, { pos, text } = {}) {
+  const b = voiceBuf[id];
+  if (b) {
+    if (!ok()) return;
+    try { voiceNow?.stop(); } catch (e) {}
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    const s = ctx.createBufferSource(); s.buffer = b; s.connect(out(pos, 1.5, 30)); s.start(); voiceNow = s;
+    return;
+  }
+  const L = VOICE_LINES.find((x) => x.id === id);
+  if (L && L.tts) say(text || L.text, L.tts);
 }
 
 // ---------------------------------------------------------------- background music, written as a small step sequencer

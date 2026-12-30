@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { initAudio, sfx, say, setMusic, setTension, setListener, toggleMusic } from "./audio.js";
+import { initAudio, sfx, line, setMusic, setTension, setListener, toggleMusic } from "./audio.js";
 import { QUESTIONS, NAMES, LEVELS, grade } from "./data.js";
 import { person, pose, setFace } from "./people.js";
 
@@ -557,9 +557,9 @@ function applyEvent(ev) {
   else if (ev.e === "pick" && ev.denied && ev.by === me.id) toast("En anden nåede at tage den først.");
   else if (ev.e === "throw" && it) { it.holder = null; it.thrower = ev.by; it.throwerName = ev.byName; it.hit = false; it.pos.set(...ev.p); it.vel.set(...ev.v); it.rest = false; it.age = 0; it.mesh.visible = true; it.mesh.position.copy(it.pos); if (ev.by === me.id) setHeld(null); sfx.whoosh([ev.p[0], ev.p[2]]); }
   else if (ev.e === "place" && it) { it.holder = null; it.pos.set(...ev.p); it.vel.set(0, 0, 0); it.rest = true; it.mesh.visible = true; it.mesh.position.copy(it.pos); it.mesh.rotation.set(0, ev.ry || 0, 0); if (ev.by === me.id) setHeld(null); sfx.thud([ev.p[0], ev.p[2]], it.type === "book"); }
-  else if (ev.e === "yell") { const n = G.npcs.find((x) => x.i === ev.npc); if (n) { n.bubble.visible = true; n.yellT = 3; sfx.yellBeep([n.seat.sit.x, n.seat.sit.z]); } if (ev.from === me.id) { toast(`${n ? n.name : "En elev"} råber på læreren!`, true); say("Lærer! Der er en, der snyder!", { pitch: 1.5, rate: 1.15 }); } }
+  else if (ev.e === "yell") { const n = G.npcs.find((x) => x.i === ev.npc); if (n) { n.bubble.visible = true; n.yellT = 3; sfx.yellBeep([n.seat.sit.x, n.seat.sit.z]); } if (ev.from === me.id) { toast(`${n ? n.name : "En elev"} råber på læreren!`, true); line("yell", { pos: n ? [n.seat.sit.x, n.seat.sit.z] : undefined }); } }
   else if (ev.e === "bribe") { const g = G.guards[ev.g]; if (g) sfx.jingle([g.x, g.z]); if (ev.from !== me.id) toast(`${ev.byName || "Nogen"} gav Hr. Krage en guffer. Han smiler...`); }
-  else if (ev.e === "ko" && !ev.denied) { const g = G.guards[ev.g]; if (g) sfx.bonk([g.x, g.z]); if (ev.from === me.id) toast("PLADASK! Hr. Krage er slået ud i 10 sekunder. Skynd dig!"); else toast(`${ev.byName || "Nogen"} slog Hr. Krage ud med en bog!`); }
+  else if (ev.e === "ko" && !ev.denied) { const g = G.guards[ev.g]; if (g) { sfx.bonk([g.x, g.z]); line("ko", { pos: [g.x, g.z] }); } if (ev.from === me.id) toast("PLADASK! Hr. Krage er slået ud i 10 sekunder. Skynd dig!"); else toast(`${ev.byName || "Nogen"} slog Hr. Krage ud med en bog!`); }
   else if (ev.e === "hit") { if (ev.target === me.id) { sfx.thud(null, ev.kind === "book"); if (ev.kind === "book") toast(`AV! ${ev.byName} ramte dig med en bog.`, true); else { $("read-title").textContent = `${ev.byName} ramte dig med en seddel`; $("read-text").textContent = ev.text || "(tom seddel)"; openModal("m-read"); } } }
 }
 setInterval(() => {
@@ -675,7 +675,7 @@ function onPickedUp(it) {
 }
 // giving Hr. Krage a sweet while he sits at his desk: he whispers some answers (the first time two, then one)
 function bribe(k) {
-  if (me.bribes >= 3) { toast("Hr. Krage: \"Nej tak. Jeg er mæt.\""); say("Nej tak. Jeg er mæt.", { pitch: 0.5, rate: 0.85 }); return; }
+  if (me.bribes >= 3) { toast("Hr. Krage: \"Nej tak. Jeg er mæt.\""); line("full"); return; }
   me.candy--; me.bribes++; me.sus = 0;
   const open = G.questions.map((_, i) => i).filter((i) => !(me.hints[i] || "").startsWith("Hr. Krage"));
   const picked = shuffle(open, Math.random).slice(0, me.bribes === 1 ? 2 : 1).sort((a, b) => a - b);
@@ -683,7 +683,7 @@ function bribe(k) {
   send({ t: "ev", e: "bribe", g: k, by: me.id, byName: me.name });
   const said = picked.map((i) => `nummer ${i + 1} er ${LETTERS[G.questions[i].c]}`).join(", og ");
   toast(picked.length ? `Hr. Krage tager guffen og hvisker: "${said}." Det står nu på dit papir.` : "Hr. Krage spiser guffen. Du har allerede fået alle hans svar.");
-  say(picked.length ? `Mmm. Guffer. ${said}.` : "Mmm. Guffer.", { pitch: 0.5, rate: 0.85 });
+  line("bribe", { text: picked.length ? `Mmm. Guffer. ${said}.` : "Mmm. Guffer." });
 }
 function unfoldNote() { const it = me.held; $("read-title").textContent = it.byName ? `Seddel fra ${it.byName}` : "Din seddel"; $("read-text").textContent = it.text || "(tom seddel)"; openModal("m-read"); }
 $("b-read-ok").onclick = () => closeModal("m-read");
@@ -821,7 +821,7 @@ let noiseT = 0, seenT = 0, heartT = 0, alarmed = false;
 const SIT_RANGE = 3.5; // Hr. Krage behind his newspaper only notices what is close and in front of him
 function strike(reason) {
   const L = LEVELS[G.level - 1]; me.strikes++; me.sus = 0;
-  sfx.whistle(); say("Hvad laver du? Sæt dig ned!", { pitch: 0.55, rate: 0.95 });
+  sfx.whistle(); line("strike");
   toast(`${reason} Advarsel ${me.strikes}/${L.strikes}.`, true);
   if (me.held) dropHeld();
   if (me.strikes >= L.strikes) { me.seated = true; me.pos.copy(me.seat.sit); handIn(true); return; }
@@ -850,11 +850,11 @@ function thrownWhileWatched() { const L = LEVELS[G.level - 1]; if (G.phase !== "
 function updateDetection(dt) {
   if (G.phase !== "exam" || me.done) { me.sus = 0; return; }
   const L = LEVELS[G.level - 1];
-  let vis = 0;
-  if (!me.seated) { for (const g of G.guards) vis = Math.max(vis, guardSees(g, L)); if (L.camera) vis = Math.max(vis, 0.8 * seenBy(10.5, 88.5, G.cam.yaw, 50, 12)); }
+  let vis = 0, by = null;
+  if (!me.seated) { for (const g of G.guards) { const v = guardSees(g, L); if (v > vis) { vis = v; by = g; } } if (L.camera) vis = Math.max(vis, 0.8 * seenBy(10.5, 88.5, G.cam.yaw, 50, 12)); }
   if (vis > 0) me.sus += dt * (0.35 + vis * 0.9) * (keys["shift"] ? 0.65 : 1); else me.sus -= dt * 0.18;
   me.sus = clamp(me.sus, 0, 1);
-  if (me.sus > 0.3 && vis > 0 && !alarmed) { alarmed = true; sfx.spotted(); } if (me.sus < 0.08) alarmed = false;
+  if (me.sus > 0.3 && vis > 0 && !alarmed) { alarmed = true; sfx.spotted(); line("suspicious", { pos: by ? [by.x, by.z] : undefined }); } if (me.sus < 0.08) alarmed = false;
   heartT -= dt; if (me.sus > 0.12 && heartT <= 0) { sfx.heartbeat(me.sus); heartT = 1.0 - me.sus * 0.6; }
   seenT -= dt; if (me.sus > 0.3 && vis > 0 && seenT <= 0) { seenT = 1; send({ t: "ev", e: "seen", x: me.pos.x, z: me.pos.z }); }
   if (me.sus >= 1) strike("Hr. Krage: \"Hvad laver du? Sæt dig ned!\"");
@@ -901,6 +901,7 @@ function updateGuards(dt, now) {
     } else if (g.nx !== undefined) { walking = !g.sitting && Math.hypot(g.nx - g.x, g.nz - g.z) > 0.01; g.x = lerp(g.x, g.nx, Math.min(1, dt * 8)); g.z = lerp(g.z, g.nz, Math.min(1, dt * 8)); g.yaw += angDiff(g.nyaw, g.yaw) * Math.min(1, dt * 8); }
     g.mesh.position.set(g.x, 0, g.z); g.mesh.rotation.y = g.yaw;
     const ko = g.ko > 0, happy = g.happy > 0; g.cone.visible = !ko && !happy; g.stars.visible = ko;
+    if (g.sitting && !g.wasSit && me.scene === "exam") line("sit", { pos: [g.x, g.z] }); g.wasSit = g.sitting;
     g.paper.visible = g.sitting && !ko; if (g.mesh.userData.clipboard) g.mesh.userData.clipboard.visible = !g.sitting;
     const range = g.sitting ? SIT_RANGE : L.range; g.cone.scale.setScalar(range / L.range); g.cone.position.set(0, g.sitting ? 1.1 : 1.45, -range / 2);
     if (ko) { pose(g.mesh, "ko"); setFace(g.mesh, "ko"); g.stars.material.rotation = now / 300; }
