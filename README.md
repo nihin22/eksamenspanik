@@ -50,7 +50,14 @@ Passing a level (grade 02 or better on the Danish 7-point scale) unlocks the nex
 - Multiplayer: peer-to-peer with [PeerJS](https://peerjs.com) 1.5 (WebRTC). The host's browser runs the invigilators and relays positions; PeerJS's free public server is only used to connect the players.
 - Sound: all music and sound effects are synthesised with the Web Audio API. Voice lines for the teacher and the students can be recorded in the voice studio (`studio.html`, linked from the menu): record a line, make the voice deeper or higher and add an effect (hall, walkie-talkie, robot, echo, ghost), listen, and press "Send til spillet". The studio commits the disguised WAV files and `assets/voices/voices.json` straight to this repository through the GitHub API (it needs a fine-grained token with Contents read/write on this repo only, kept in the browser), and the sites redeploy by themselves. Each student plays a recording at a slightly different speed so they do not all sound alike. Lines without a recording use the browser's built-in speech or stay silent.
 - Graphics setting in the menu (Low, Normal, High). Normal draws shadows once per room instead of every frame; the game also lowers its own resolution if the computer cannot keep up. Repeated furniture is drawn with instancing and static objects are merged, so each frame needs far fewer draw calls.
-- Nothing is stored on a server. Your name and which levels you have unlocked are saved in your own browser.
+
+## Privacy
+
+- No login, no database, no cookies, no analytics. Nothing about you is stored on a server, shared or sold.
+- Your name, unlocked levels and settings are kept only in your own browser (local storage). Clearing the site data deletes them.
+- Multiplayer: PeerJS's free public server is only used to connect the players. After that, names, positions and notes go directly between the players' browsers and are not stored anywhere.
+- Voice studio: the microphone is only used while recording, and the recording is processed in your browser. Only the disguised version is ever sent, and only when you press "Send til spillet": it is then committed to this public repository so everyone who plays can hear it. The GitHub token stays in your browser and is only sent to GitHub.
+- The pages are served by GitHub Pages and Vercel, and three.js and PeerJS by unpkg. Like any website, they can see technical data such as your IP address.
 
 ## Credits
 
