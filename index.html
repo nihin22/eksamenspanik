@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%2212%22 y=%226%22 width=%2240%22 height=%2252%22 rx=%224%22 fill=%22%23fbf8ef%22 stroke=%22%23c0392b%22 stroke-width=%224%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2230%22 text-anchor=%22middle%22 fill=%22%23c0392b%22%3E%3F%3C/text%3E%3C/svg%3E">
 <script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
 </script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -36,7 +36,8 @@
       <ul>
         <li><b>WASD</b> gå, <b>mus</b> kig, <b>Shift</b> snig (langsomt og stille).</li>
         <li><b>E</b> brug ting. Hold <b>E</b> ved en anden elev for at kigge på deres svar.</li>
-        <li><b>T</b> skriv en seddel, <b>venstreklik</b> kast den krøllet sammen.</li>
+        <li><b>T</b> skriv en seddel. <b>Venstreklik</b> kaster det, du holder. <b>F</b> fold sedlen ud. <b>G</b> læg ting ned.</li>
+        <li>Saml bøger op med <b>E</b>, læg dem på dit bord, eller kast dem i hovedet på læreren. Rammer du, er han slået ud i 10 sekunder.</li>
         <li>Ved din plads: <b>E</b> sæt dig og åbn opgaven, <b>Mellemrum</b> rejs dig.</li>
         <li>Bliv ikke set af vagten, når du står op. Mistanke-måleren fyldes, og så får du en advarsel.</li>
       </ul>
@@ -56,7 +57,8 @@
   <div id="sus"><div id="sus-fill"></div><span>Mistanke</span></div>
   <div id="cross"></div>
   <div id="prompt"></div>
-  <div id="held" hidden>Seddel klar. <b>Venstreklik</b> for at kaste.</div>
+  <div id="held" hidden></div>
+  <div id="loading">Henter skolen...</div>
   <div id="toasts"></div>
   <div id="lock" hidden>Klik for at fortsætte</div>
 </div>
@@ -99,7 +101,7 @@
   <div class="sheet small">
     <b id="read-title">En krøllet seddel</b>
     <p id="read-text" class="note-read"></p>
-    <div class="sheet-actions"><button id="b-read-ok" class="primary">OK</button></div>
+    <div class="sheet-actions"><button id="b-read-ok" class="primary">Krøl sammen igen (F)</button></div>
   </div>
 </div>
 

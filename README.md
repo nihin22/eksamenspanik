@@ -12,14 +12,18 @@ A 3D browser game for 1-8 friends: you go to an exam you have not studied for. E
 | Mouse | Look (click the game first) |
 | Shift | Sneak: slower and quieter |
 | E | Use things. Hold E next to another student to read their answers |
-| T | Write a note; left-click throws it crumpled up |
+| T | Write a note (it ends up crumpled in your hand) |
+| Left-click | Throw what you are holding |
+| F | Unfold the note in your hand and read it |
+| G | Put down what you are holding |
 | Space | Stand up from your desk |
 
 1. In the school hallway, write your name on the sign-up sheet on the notice board.
 2. The host picks one of 10 levels on the green board.
 3. The host walks to the door *Eksamenslokale 2.14* at the end of the hallway to start.
 4. In the exam: sit at your desk to answer. Stand up to cheat. If the invigilator sees you standing, the suspicion meter fills; when it is full you get a warning. Too many warnings and you are expelled.
-5. Students who are peeked at for too long call the teacher. Books contain notes (on later levels some notes lie).
+5. Students who are peeked at for too long call the teacher. Their faces show their mood: smug nerds, stressed and later panicking students, bored class clowns, and angry faces when you annoy them.
+6. Books and notes stay in the room. Pick a book up to read its note (on later levels some notes lie), put it on your desk, or throw it at Hr. Krage's head to knock him out for 10 seconds. Notes can be picked up, unfolded, read and thrown again.
 
 ### The 10 levels
 1. Første forsøg: one slow invigilator
@@ -41,6 +45,10 @@ Passing a level (grade 02 or better on the Danish 7-point scale) unlocks the nex
 - 3D: [three.js](https://threejs.org) 0.160 from unpkg. All textures are drawn in code.
 - Multiplayer: peer-to-peer with [PeerJS](https://peerjs.com) 1.5 (WebRTC). The host's browser runs the invigilators and relays positions; PeerJS's free public server is only used to connect the players.
 - Nothing is stored on a server. Your name and which levels you have unlocked are saved in your own browser.
+
+## Credits
+
+Furniture, books, plants and the clipboard are CC0 models from [Poly Haven](https://polyhaven.com) (small_wooden_table_01, painted_wooden_chair_01, wooden_bookshelf_worn, book_encyclopedia_set_01, drawer_cabinet, potted_plant_02, clipboard), stored in `assets/`. The people, faces and all other textures are made in code.
 
 ## Deploy on Vercel
 
