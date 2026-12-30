@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eksamenspanik</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%2212%22 y=%226%22 width=%2240%22 height=%2252%22 rx=%224%22 fill=%22%23fbf8ef%22 stroke=%22%23c0392b%22 stroke-width=%224%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2230%22 text-anchor=%22middle%22 fill=%22%23c0392b%22%3E%3F%3C/text%3E%3C/svg%3E">
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- Main menu -->
+<div id="menu" class="screen">
+  <div class="menu-card">
+    <h1>Eksamenspanik</h1>
+    <p class="tag">Du har ikke læst. Spørgsmålene giver ingen mening. Held og lykke.</p>
+    <label for="nick">Dit navn</label>
+    <input id="nick" maxlength="16" placeholder="Fx Nikolaj" autocomplete="off">
+    <div class="menu-row">
+      <button id="b-host" class="primary">Opret lobby</button>
+      <button id="b-solo">Spil alene</button>
+    </div>
+    <label for="code">Har du en kode fra en ven?</label>
+    <div class="menu-row">
+      <input id="code" maxlength="5" placeholder="Kode, fx K7M2Q" autocomplete="off" style="text-transform:uppercase">
+      <button id="b-join">Join</button>
+    </div>
+    <p id="menu-msg" class="msg"></p>
+    <details class="howto">
+      <summary>Sådan spiller du</summary>
+      <ul>
+        <li><b>WASD</b> gå, <b>mus</b> kig, <b>Shift</b> snig (langsomt og stille).</li>
+        <li><b>E</b> brug ting. Hold <b>E</b> ved en anden elev for at kigge på deres svar.</li>
+        <li><b>T</b> skriv en seddel, <b>venstreklik</b> kast den krøllet sammen.</li>
+        <li>Ved din plads: <b>E</b> sæt dig og åbn opgaven, <b>Mellemrum</b> rejs dig.</li>
+        <li>Bliv ikke set af vagten, når du står op. Mistanke-måleren fyldes, og så får du en advarsel.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div id="hud-top">
+    <span id="hud-level"></span>
+    <span id="hud-time"></span>
+    <span id="hud-strikes"></span>
+    <span id="hud-sheets"></span>
+  </div>
+  <div id="hud-lobby"></div>
+  <div id="sus"><div id="sus-fill"></div><span>Mistanke</span></div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="held" hidden>Seddel klar. <b>Venstreklik</b> for at kaste.</div>
+  <div id="toasts"></div>
+  <div id="lock" hidden>Klik for at fortsætte</div>
+</div>
+
+<!-- Peek panel -->
+<div id="peek" hidden>
+  <div class="peek-head"><b id="peek-name"></b><span id="peek-kind"></span></div>
+  <div id="peek-answers"></div>
+  <div class="bar"><div id="peek-prog"></div></div>
+  <div class="bar warn"><div id="peek-annoy"></div></div>
+  <small>Hold E. Den gule bjælke er hvor irriteret eleven bliver.</small>
+</div>
+
+<!-- Modals -->
+<div id="m-paper" class="modal" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><b id="paper-title">Eksamen</b><span id="paper-meta"></span></div>
+    <div id="paper-qs"></div>
+    <div class="sheet-actions">
+      <button id="b-close-paper">Luk papiret (E)</button>
+      <button id="b-stand">Rejs dig (Mellemrum)</button>
+      <button id="b-handin" class="primary">Aflever</button>
+    </div>
+    <p id="handin-confirm" class="msg" hidden>Sikker? Tryk Aflever igen for at aflevere.</p>
+  </div>
+</div>
+
+<div id="m-note" class="modal" hidden>
+  <div class="sheet small">
+    <b>Skriv på sedlen</b>
+    <textarea id="note-text" maxlength="120" placeholder="Fx: Hvad har du i spørgsmål 3??"></textarea>
+    <div class="sheet-actions">
+      <button id="b-note-cancel">Fortryd</button>
+      <button id="b-note-ok" class="primary">Krøl sammen (Enter)</button>
+    </div>
+  </div>
+</div>
+
+<div id="m-read" class="modal" hidden>
+  <div class="sheet small">
+    <b id="read-title">En krøllet seddel</b>
+    <p id="read-text" class="note-read"></p>
+    <div class="sheet-actions"><button id="b-read-ok" class="primary">OK</button></div>
+  </div>
+</div>
+
+<div id="m-sign" class="modal" hidden>
+  <div class="sheet small">
+    <b>Tilmelding til eksamen</b>
+    <p class="msg">Skriv dit navn på listen. Kun tilmeldte må gå til eksamen.</p>
+    <input id="sign-name" maxlength="16" autocomplete="off">
+    <div class="sheet-actions">
+      <button id="b-sign-cancel">Fortryd</button>
+      <button id="b-sign-ok" class="primary">Skriv på listen</button>
+    </div>
+  </div>
+</div>
+
+<div id="m-levels" class="modal" hidden>
+  <div class="sheet">
+    <b>Vælg niveau</b>
+    <p class="msg" id="levels-msg"></p>
+    <div id="levels"></div>
+    <div class="sheet-actions"><button id="b-levels-close">Luk</button></div>
+  </div>
+</div>
+
+<div id="m-results" class="modal" hidden>
+  <div class="sheet">
+    <b id="res-title">Resultater</b>
+    <div id="res-list"></div>
+    <div class="sheet-actions"><button id="b-res-hub" class="primary">Tilbage til forhallen</button></div>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
